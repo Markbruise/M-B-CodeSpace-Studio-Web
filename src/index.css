@@ -1,0 +1,105 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --studio-primary: #006b63;
+  --studio-on-primary: #ffffff;
+  --studio-primary-container: #b2dfdb;
+  --studio-on-primary-container: #003531;
+  --studio-secondary: #315da8;
+  --studio-secondary-container: #dbe6fb;
+  --studio-on-secondary-container: #143264;
+  --studio-tertiary: #8a5300;
+  --studio-bg: #f4f6f8;
+  --studio-surface: #ffffff;
+  --studio-surface-variant: #e7ebf0;
+  --studio-text: #161b22;
+  --studio-text-muted: #525d6c;
+  --studio-outline: #cfd6e0;
+  --studio-error: #b91c1c;
+  --studio-error-container: #fee2e2;
+  --studio-on-error-container: #7f1d1d;
+
+  /* Editor surface colors matching StudioTheme / WorkspaceScreen */
+  --editor-bg: #fafafc;
+  --editor-fg: #23272d;
+  --editor-line-num: #747a84;
+  --editor-keyword: #005c55;
+  --editor-string: #1d5b96;
+  --editor-comment: #6e7781;
+  --editor-number: #9a4a00;
+  --editor-tag: #0b6b43;
+  --editor-attr: #315da8;
+  --editor-operator: #4b5563;
+}
+
+.dark {
+  --studio-primary: #80cbc4;
+  --studio-on-primary: #062c2a;
+  --studio-primary-container: #164c49;
+  --studio-on-primary-container: #b2dfdb;
+  --studio-secondary: #82aaff;
+  --studio-secondary-container: #1f3354;
+  --studio-on-secondary-container: #dbe6fb;
+  --studio-tertiary: #f0b464;
+  --studio-bg: #0d1117;
+  --studio-surface: #161b22;
+  --studio-surface-variant: #202833;
+  --studio-text: #e6edf3;
+  --studio-text-muted: #9aa5b4;
+  --studio-outline: #374151;
+  --studio-error: #f87171;
+  --studio-error-container: #451a1a;
+  --studio-on-error-container: #fecaca;
+
+  /* Editor surface colors matching StudioTheme / WorkspaceScreen */
+  --editor-bg: #181b21;
+  --editor-fg: #dadee6;
+  --editor-line-num: #7a8290;
+  --editor-keyword: #80cbc4;
+  --editor-string: #98c379;
+  --editor-comment: #7f848e;
+  --editor-number: #d19a66;
+  --editor-tag: #82aaff;
+  --editor-attr: #e5c07b;
+  --editor-operator: #abb2bf;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  }
+
+  code,
+  pre,
+  .font-mono {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Custom thin scrollbars suited for IDE panels */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--studio-text-muted) 35%, transparent);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--studio-text-muted) 55%, transparent);
+}
