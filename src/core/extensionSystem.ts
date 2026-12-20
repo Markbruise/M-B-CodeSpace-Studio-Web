@@ -107,8 +107,27 @@ function validateHttpsUrl(url: string, label: string): void {
   } catch {
     throw new Error(`Enter a valid HTTPS URL for the ${label}.`);
   }
-  if (parsed.protocol !== 'https:') {
-    throw new Error(`The ${label} URL must use HTTPS.`);
+
+  const hostname = parsed.hostname.toLowerCase();
+  const blockedLocalSuffixes = ['.localhost', '.local', '.internal', '.test', '.invalid', '.example'];
+  const isLocalHostname =
+    hostname === 'localhost' ||
+    blockedLocalSuffixes.some((suffix) => hostname.endsWith(suffix));
+  const isIpLiteral =
+    /^\d{1,3}(?:\.\d{1,3}){3}$/.test(hostname) ||
+    hostname.includes(':');
+
+  if (
+    parsed.protocol !== 'https:' ||
+    parsed.username.length > 0 ||
+    parsed.password.length > 0 ||
+    !hostname.includes('.') ||
+    isLocalHostname ||
+    isIpLiteral
+  ) {
+    throw new Error(
+      `The ${label} URL must use HTTPS and a public DNS hostname without embedded credentials or local/IP addresses.`,
+    );
   }
 }
 
@@ -263,7 +282,7 @@ export class ExtensionManager {
     validateHttpsUrl(catalogUrl, 'marketplace');
     let res: Response;
     try {
-      res = await fetch(catalogUrl, { headers: { Accept: 'application/json' } });
+      res = await fetch(catalogUrl, { headers: { Accept: 'application/json' }, redirect: 'error' });
     } catch {
       throw new Error('Could not load the marketplace catalog (check network/CORS).');
     }
@@ -308,7 +327,7 @@ export class ExtensionManager {
     if (issue) throw new Error(issue);
     let res: Response;
     try {
-      res = await fetch(item.packageUrl);
+      res = await fetch(item.packageUrl, { redirect: 'error' });
     } catch {
       throw new Error('Could not download the extension package.');
     }
