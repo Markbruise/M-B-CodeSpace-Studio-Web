@@ -15,7 +15,8 @@ permissions:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Queue runs instead of cancelling earlier verification jobs.
+  cancel-in-progress: false
 
 jobs:
   verify:
