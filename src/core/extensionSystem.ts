@@ -100,7 +100,7 @@ export function getCompatibilityIssue(manifest: ExtensionManifest): string | nul
   return null;
 }
 
-function validateHttpsUrl(url: string, label: string): void {
+export function validateExtensionSourceUrl(url: string, label: string): void {
   let parsed: URL;
   try {
     parsed = new URL(url);
@@ -263,7 +263,7 @@ export class ExtensionManager {
     const safeName = name.trim();
     const safeUrl = catalogUrl.trim();
     if (!safeName) throw new Error('Enter a marketplace name.');
-    validateHttpsUrl(safeUrl, 'marketplace');
+    validateExtensionSourceUrl(safeUrl, 'marketplace');
     const state = this.readState();
     if (state.marketplaces.some((m) => m.catalogUrl === safeUrl)) {
       throw new Error('That marketplace has already been added.');
@@ -279,7 +279,7 @@ export class ExtensionManager {
   }
 
   async browseMarketplace(catalogUrl: string): Promise<MarketplaceExtension[]> {
-    validateHttpsUrl(catalogUrl, 'marketplace');
+    validateExtensionSourceUrl(catalogUrl, 'marketplace');
     let res: Response;
     try {
       res = await fetch(catalogUrl, { headers: { Accept: 'application/json' }, redirect: 'error' });
@@ -294,7 +294,7 @@ export class ExtensionManager {
     return root.extensions.map((item: Record<string, unknown>) => {
       const manifest = parseExtensionManifest(item);
       const packageUrl = String(item.packageUrl ?? '');
-      validateHttpsUrl(packageUrl, 'extension package');
+      validateExtensionSourceUrl(packageUrl, 'extension package');
       const sha256 = String(item.sha256 ?? '').toLowerCase();
       if (!SHA256_PATTERN.test(sha256)) {
         throw new Error('Marketplace package checksums must be SHA-256 hex strings.');
@@ -321,8 +321,8 @@ export class ExtensionManager {
     item: MarketplaceExtension,
     catalogUrl: string,
   ): Promise<InstalledExtension> {
-    validateHttpsUrl(catalogUrl, 'marketplace');
-    validateHttpsUrl(item.packageUrl, 'extension package');
+    validateExtensionSourceUrl(catalogUrl, 'marketplace');
+    validateExtensionSourceUrl(item.packageUrl, 'extension package');
     const issue = getCompatibilityIssue(item.manifest);
     if (issue) throw new Error(issue);
     let res: Response;
