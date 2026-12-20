@@ -100,15 +100,34 @@ export function getCompatibilityIssue(manifest: ExtensionManifest): string | nul
   return null;
 }
 
-function validateHttpsUrl(url: string, label: string): void {
+export function validateExtensionSourceUrl(url: string, label: string): void {
   let parsed: URL;
   try {
     parsed = new URL(url);
   } catch {
     throw new Error(`Enter a valid HTTPS URL for the ${label}.`);
   }
-  if (parsed.protocol !== 'https:') {
-    throw new Error(`The ${label} URL must use HTTPS.`);
+
+  const hostname = parsed.hostname.toLowerCase();
+  const blockedLocalSuffixes = ['.localhost', '.local', '.internal', '.test', '.invalid', '.example'];
+  const isLocalHostname =
+    hostname === 'localhost' ||
+    blockedLocalSuffixes.some((suffix) => hostname.endsWith(suffix));
+  const isIpLiteral =
+    /^\d{1,3}(?:\.\d{1,3}){3}$/.test(hostname) ||
+    hostname.includes(':');
+
+  if (
+    parsed.protocol !== 'https:' ||
+    parsed.username.length > 0 ||
+    parsed.password.length > 0 ||
+    !hostname.includes('.') ||
+    isLocalHostname ||
+    isIpLiteral
+  ) {
+    throw new Error(
+      `The ${label} URL must use HTTPS and a public DNS hostname without embedded credentials or local/IP addresses.`,
+    );
   }
 }
 
@@ -244,7 +263,7 @@ export class ExtensionManager {
     const safeName = name.trim();
     const safeUrl = catalogUrl.trim();
     if (!safeName) throw new Error('Enter a marketplace name.');
-    validateHttpsUrl(safeUrl, 'marketplace');
+    validateExtensionSourceUrl(safeUrl, 'marketplace');
     const state = this.readState();
     if (state.marketplaces.some((m) => m.catalogUrl === safeUrl)) {
       throw new Error('That marketplace has already been added.');
@@ -260,10 +279,10 @@ export class ExtensionManager {
   }
 
   async browseMarketplace(catalogUrl: string): Promise<MarketplaceExtension[]> {
-    validateHttpsUrl(catalogUrl, 'marketplace');
+    validateExtensionSourceUrl(catalogUrl, 'marketplace');
     let res: Response;
     try {
-      res = await fetch(catalogUrl, { headers: { Accept: 'application/json' } });
+      res = await fetch(catalogUrl, { headers: { Accept: 'application/json' }, redirect: 'error' });
     } catch {
       throw new Error('Could not load the marketplace catalog (check network/CORS).');
     }
@@ -275,7 +294,7 @@ export class ExtensionManager {
     return root.extensions.map((item: Record<string, unknown>) => {
       const manifest = parseExtensionManifest(item);
       const packageUrl = String(item.packageUrl ?? '');
-      validateHttpsUrl(packageUrl, 'extension package');
+      validateExtensionSourceUrl(packageUrl, 'extension package');
       const sha256 = String(item.sha256 ?? '').toLowerCase();
       if (!SHA256_PATTERN.test(sha256)) {
         throw new Error('Marketplace package checksums must be SHA-256 hex strings.');
@@ -302,13 +321,13 @@ export class ExtensionManager {
     item: MarketplaceExtension,
     catalogUrl: string,
   ): Promise<InstalledExtension> {
-    validateHttpsUrl(catalogUrl, 'marketplace');
-    validateHttpsUrl(item.packageUrl, 'extension package');
+    validateExtensionSourceUrl(catalogUrl, 'marketplace');
+    validateExtensionSourceUrl(item.packageUrl, 'extension package');
     const issue = getCompatibilityIssue(item.manifest);
     if (issue) throw new Error(issue);
     let res: Response;
     try {
-      res = await fetch(item.packageUrl);
+      res = await fetch(item.packageUrl, { redirect: 'error' });
     } catch {
       throw new Error('Could not download the extension package.');
     }
